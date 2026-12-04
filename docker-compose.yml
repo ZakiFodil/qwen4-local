@@ -1,0 +1,24 @@
+services:
+  llama-swap:
+    build: .
+    image: qwen4-local:latest
+    container_name: llama-swap
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    shm_size: "4gb"
+    volumes:
+      - ./models:/models:ro
+      - ./config:/config:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
