@@ -50,9 +50,14 @@ docker compose restart llama-swap
 
 ## Vitesse
 
-Non mesurée sur RTX 5080 précisément. Sur une **RTX 5070 Ti 16 Go** (même architecture Blackwell) avec cette même recette Basalt 0.7.0 :
-- Lecture 32k tokens + réponse : **3,30 s** (`173,7 tok/s`), reprise de conversation : **0,62 s** (`184,9 tok/s`).
-- Décodage en conditions réelles : **151 à 264 tok/s** (jusqu'à 600+ tok/s sur JSON/code structuré).
+Mesures avec cette même recette **Basalt 0.7.0** (`Qwen4-35B-A3B-NVFP4.basalt`, `kv int8`, DFlash 2) sur carte 16 Go Blackwell :
+
+| Machine / Banc | Préfill 32k | Reprise cache | Décodage |
+|---|---|---|---|
+| **RTX 5070 Ti 16 Go** (banc complet 35 tours, 262k ctx) | **3,30 s** (`173,7 tok/s`) | **0,62 s** (`184,9 tok/s`) | **151–264 tok/s** (31/35 en 364 s, 0 erreur d'outil) |
+| **RTX 5070 Ti 16 Go** (4 bancs communautaires Basalt) | `8 654–11 951 tok/s` (16k/64k) | — | **272–291 tok/s** (conv.), **622–697 tok/s** (code/JSON) |
+
+Sur une **RTX 5080 16 Go** (même architecture Blackwell, bande passante mémoire supérieure), attendez-vous à des débits au moins équivalents ou supérieurs.
 
 ## Arrêter
 
