@@ -1,15 +1,13 @@
 # qwen4-local
 
-Qwen4-35B-A3B en local, servi par [llama-swap](https://github.com/mostlygeek/llama-swap)
-(une seule application qui charge le modèle à la demande et le libère après 5
-minutes sans usage). API compatible OpenAI sur le port 8080.
+Qwen4-35B-A3B en local sous [Basalt 0.7.0](https://github.com/jesdga95/basalt) (experts NVFP4, couches denses 8 bits, module de devinette DFlash 2 intégré), servi par [llama-swap](https://github.com/mostlygeek/llama-swap) (charge le modèle à la demande et le libère après 5 minutes sans usage). API compatible OpenAI sur le port 8080.
 
 ## Matériel conseillé
 
-- GPU NVIDIA 16 Go de VRAM ou plus (testé pour une RTX 5080).
-- 32 Go de RAM : le modèle pèse ~19 Go, une partie vit en RAM.
-- ~25 Go de disque libre.
-- Pilote NVIDIA récent (570 ou plus).
+- GPU NVIDIA Blackwell **16 Go** ou plus (RTX 5070 Ti / 5080 / 5090 — architecture `sm_120` obligatoire pour Basalt).
+- **32 Go de RAM** minimum (les experts qui dépassent des 16 Go restent en RAM, la table n-gram de 11 Go est lue depuis le SSD).
+- **~40 Go de disque libre** (modèle 34,4 Go + image Docker).
+- Pilote NVIDIA compatible **CUDA 13** (570+ / 580+).
 
 ## Installer
 
@@ -20,8 +18,8 @@ minutes sans usage). API compatible OpenAI sur le port 8080.
 # 2. Récupérer et démarrer
 git clone https://github.com/ZakiFodil/qwen4-local.git
 cd qwen4-local
-./download-model.sh          # télécharge le modèle (~19 Go, reprenable)
-docker compose up -d --build # construit l'image et démarre (quelques minutes)
+./download-model.sh          # télécharge Qwen4-35B-A3B-NVFP4.basalt (~34,4 Go, reprenable)
+docker compose up -d --build # construit l'image et démarre
 ```
 
 ## Utiliser
@@ -47,17 +45,14 @@ Tout se règle dans `config/llama-swap.yaml`, puis :
 docker compose restart llama-swap
 ```
 
-- `--n-cpu-moe 20` : nombre de couches placées en RAM. Erreur CUDA au
-  chargement ? monter (24, 28). Tout tient et va vite ? descendre (16, 12).
-- `--ctx-size 32768` : mémoire de contexte. Monter consomme de la RAM.
+- `--max-context 131072` : contexte 128k adapté à 32 Go de RAM. Passer à `262144` avec 48+ Go de RAM.
+- `--ple-io ram` : garde la table n-gram (~11 Go) en RAM au lieu du SSD si vous avez 48+ Go de RAM.
 
 ## Vitesse
 
-Non mesurée sur ce matériel précis (c'est une configuration neuve). Sur une
-machine voisine (5070 Ti, 16 Go, 45 Go RAM), le même modèle fait 116 à 169
-tok/s avec un moteur spécialisé ; ici, avec le moteur standard et une partie
-du modèle en RAM, attendez-vous à moins. Le réglage `--n-cpu-moe` est le
-levier principal.
+Non mesurée sur RTX 5080 précisément. Sur une **RTX 5070 Ti 16 Go** (même architecture Blackwell) avec cette même recette Basalt 0.7.0 :
+- Lecture 32k tokens + réponse : **3,30 s** (`173,7 tok/s`), reprise de conversation : **0,62 s** (`184,9 tok/s`).
+- Décodage en conditions réelles : **151 à 264 tok/s** (jusqu'à 600+ tok/s sur JSON/code structuré).
 
 ## Arrêter
 
@@ -69,8 +64,8 @@ docker compose down
 
 | Fichier | Rôle |
 |---|---|
-| `Dockerfile` | image épinglée : llama.cpp b12969 (CUDA 12.8) + llama-swap v279 |
+| `Dockerfile` | image épinglée : Basalt 0.7.0 (CUDA 13) + llama-swap v279 |
 | `docker-compose.yml` | le service, le GPU, le port 8080 |
 | `config/llama-swap.yaml` | le modèle et ses réglages |
-| `download-model.sh` | télécharge le modèle depuis Hugging Face |
+| `download-model.sh` | télécharge `Qwen4-35B-A3B-NVFP4.basalt` depuis Hugging Face |
 | `models/` | le modèle (créé par le script, non versionné) |

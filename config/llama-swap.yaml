@@ -1,7 +1,6 @@
-# Un seul modèle : Qwen4-35B-A3B (MoE, 3 B actifs), quant UD-IQ4_XS.
-# 16 Go de VRAM : les experts débordent en RAM grâce à --n-cpu-moe 20.
-# Si la VRAM déborde (erreur CUDA au chargement) : monter ce nombre (24, 28).
-# Si tout tient et qu'il reste de la marge : le descendre (16, 12) pour aller plus vite.
+# Un seul modèle : Qwen4-35B-A3B-NVFP4.basalt (MoE 35B / 3B actifs, DFlash 2 intégré) sous Basalt 0.7.0.
+# 16 Go de VRAM (Blackwell RTX 50) : Basalt place les experts restants en RAM et lit la table n-gram sur SSD.
+# --max-context 131072 (128k) convient à 32 Go de RAM ; monter à 262144 si vous avez 48+ Go de RAM.
 models:
   qwen4-35b:
     aliases:
@@ -9,17 +8,10 @@ models:
       - "local-qwen4"
     ttl: 300
     cmd: >-
-      /usr/local/bin/llama-server
-      --host 0.0.0.0
+      /opt/basalt/bin/basalt serve
+      --model /models/Qwen4-35B-A3B-NVFP4.basalt
+      --alias qwen4
+      --kv int8
+      --max-context 131072
+      --host 127.0.0.1
       --port ${PORT}
-      -m /models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
-      --ctx-size 32768
-      -ngl 99
-      --n-cpu-moe 20
-      --flash-attn on
-      --cache-type-k q8_0
-      --cache-type-v q8_0
-      -b 2048
-      -ub 512
-      --jinja
-      --metrics
